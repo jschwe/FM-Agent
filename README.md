@@ -7,6 +7,15 @@ The [website](http://fm-agent.ai/) of FM-Agent provides an online service for re
 
 > **⚠️ Warning**: The effectiveness of this framework is heavily influenced by the capability of the underlying model. Weaker models may produce hallucinations, leading to incorrect reasoning conclusions. We recommend using models with strong reasoning abilities (Claude Opus 4.6/4.7, Claude Sonnet 4.6) for more reliable results.
 
+## Two ways to run
+
+This branch (`claude-skill`) ships **two** ways to run the FM-Agent pipeline:
+
+1. **Original Python pipeline** (this README, below) — `python3 main.py <proj_dir>`. Requires an OpenRouter API key plus opencode CLI; spawns parallel LLM workers via subprocess.
+2. **Claude Code skill** (`skill/`) — `/fm-agent <proj_dir>` from within a Claude Code session. Requires only a Claude subscription; no OpenRouter, no opencode. Install it with `./install-skill.sh`. See [`skill/README.md`](skill/README.md) for details.
+
+The skill is a port of the Python pipeline's LLM-orchestration layer to Claude-native tools (Read/Write/Bash/Agent), with FM-Agent's deterministic Python helpers (function extraction, call-graph layering, batch prompt generation) reused unchanged.
+
 ## Table of Contents
 
 - [File Structure](#file-structure)
@@ -25,9 +34,15 @@ The [website](http://fm-agent.ai/) of FM-Agent provides an online service for re
 ```
 |-- main.py                # Entry point and pipeline orchestrator
 |-- config.py              # Configuration constants (model, granularity, concurrency)
-|-- install.sh             # Dependency installation script
+|-- install.sh             # Dependency installation script (original Python pipeline)
+|-- install-skill.sh       # Claude Code skill installer (copies skill/ to ~/.claude/skills/fm-agent)
 |-- src/                   # Core source modules (extraction, reasoning, LLM interaction, etc.)
 |-- md/                    # Workflow of FM-Agent to guide LLMs
+|-- skill/                 # Claude Code skill (alternative runtime; subscription-only)
+|   |-- SKILL.md
+|   |-- resources/
+|   |-- tools/
+|   `-- README.md
 ```
 
 ## Environment Setup
