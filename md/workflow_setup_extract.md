@@ -69,7 +69,7 @@ Quickly scan the codebase structure and **immediately** write `fm_agent/phases.j
 - `phases[*].name` — brief label
 - `phases[*].description` — one sentence explaining what this phase does in the data pipeline
 - `phases[*].modules[*].name` — matches the subdirectory name of the module
-- `phases[*].modules[*].source_files` — relative paths from repo root of all source files that belong to this module. **Exclude all test files** (e.g., files in `test/`, `tests/`, `__tests__/` directories, or files named `*_test.*`, `test_*.*`, `*_spec.*`)
+- `phases[*].modules[*].source_files` — paths **relative to `proj_dir`** (the directory passed to `main.py`), NOT relative to any enclosing monorepo root. For a `proj_dir` of `.../form_urlencoded/`, a file at `.../form_urlencoded/src/lib.rs` must be listed as `src/lib.rs` — never `form_urlencoded/src/lib.rs`. Verify each path is resolvable with `ls "$proj_dir/<path>"` before writing. Include **only files under `proj_dir`**; sibling crates or parent-directory files MUST NOT appear, even if the code under analysis depends on them. **Exclude all test files** (e.g., files in `test/`, `tests/`, `__tests__/` directories, or files named `*_test.*`, `test_*.*`, `*_spec.*`).
 - `phases[*].depends_on_phases` — list of phase numbers whose outputs this phase consumes (empty list for phases with no dependencies)
 
 Each source file must belong to **at most one phase**. If the same file appears in more than one phase's `modules[*].source_files`, the `phases.json` is invalid and must be corrected before proceeding.

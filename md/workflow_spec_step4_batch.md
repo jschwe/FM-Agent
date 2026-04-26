@@ -78,3 +78,15 @@ MUST process ALL functions in the batch — do not stop early
 - Use the **Read** tool to read files. Do NOT output raw JSON tool calls like `[tool_use: read, input: {...}]` — that is plain text and will NOT execute.
 - Use the **Write** tool to save files. Do NOT output raw JSON tool calls like `[tool_use: write, input: {...}]`.
 - If a file read or write does not produce a tool response, you used the wrong format. Stop and retry with the correct tool.
+
+---
+
+## Project-specific ground truth
+
+Before generating specs for any function in this project:
+
+1. If a `SPEC.md` (or any `*.spec.md`) file exists at the repository root or alongside the source file being spec'd, **read it first** and treat its normative text as ground truth for `[SPEC]` generation.
+2. For the `percent_encoding` crate specifically, the authoritative specification is the **WHATWG URL Standard**, section [Percent-encoded bytes](https://url.spec.whatwg.org/#percent-encoded-bytes). Prefer the anchors `#percent-encode`, `#percent-decode`, `#string-percent-decode`, `#string-percent-encode-after-encoding`, `#utf-8-percent-encode`, and the named percent-encode sets (`#c0-control-percent-encode-set`, `#fragment-percent-encode-set`, `#query-percent-encode-set`, `#special-query-percent-encode-set`, `#path-percent-encode-set`, `#userinfo-percent-encode-set`, `#component-percent-encode-set`, `#application-x-www-form-urlencoded-percent-encode-set`).
+3. In every `[SPEC]` block you emit for this project, **cite the spec anchor** that governs the function's post-condition (e.g. `// Per https://url.spec.whatwg.org/#percent-decode step 2.2: %-byte with non-hex-digit follower is passed through unchanged`).
+4. When the implementation's behavior cannot be reconciled with the cited spec clause, record the discrepancy as a bug candidate in the `[SPEC]` pre/post-conditions — do not paper over it by matching the spec to the code. The bug-validator downstream will confirm.
+5. RFC 3986 is **not** the governing spec for this crate. Do not cite it as ground truth unless the code under inspection explicitly references it.
