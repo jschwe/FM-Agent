@@ -1,4 +1,4 @@
-from config import OPENCODE_MAX_RETRIES, LLM_MODEL
+from config import OPENCODE_MAX_RETRIES, OPENCODE_MODEL
 from src.file_utils import collect_file_names, is_file_ready
 from src.verification import streaming_reasoner
 from src.extract import run_extraction, EXT_TO_LANG
@@ -108,9 +108,24 @@ def _get_phase_files(phases_data, phase_num, input_dir):
 
 
 def _clean_previous_run(work_dir):
-    """Remove the fm_agent working directory from the previous pipeline run."""
-    if os.path.isdir(work_dir):
-        shutil.rmtree(work_dir)
+    """Remove the fm_agent working directory from the previous pipeline run.
+
+    Skipped if `phases.json` already exists, in which case the run resumes:
+    Stage 2 short-circuits because phases.json is present, Stage 3 extraction
+    runs with force=False so existing `[SPEC]` blocks are preserved, and
+    Stage 5's `_get_pending_batches` skips functions that are already ready.
+    To force a clean rerun, delete `fm_agent/` manually.
+    """
+    if not os.path.isdir(work_dir):
+        return
+    if os.path.exists(os.path.join(work_dir, "phases.json")):
+        print(
+            f"[Pipeline] Resuming from existing fm_agent/ "
+            f"(found {os.path.basename(work_dir)}/phases.json — "
+            f"delete fm_agent/ manually for a clean run)."
+        )
+        return
+    shutil.rmtree(work_dir)
 
 
 def _get_pending_batches(batches, proj_dir):
@@ -147,7 +162,7 @@ def _run_opencode_step(proj_dir, work_dir, script_dir, log_file,
                       f"Check what has already been done and only complete the remaining steps. {fm_reminder}")
         try:
             subprocess.run(
-                ["opencode", "run", "--model", f"openrouter/{LLM_MODEL}",
+                ["opencode", "run", "--model", OPENCODE_MODEL,
                  "--file", f"fm_agent/{md_name}", "--", prompt],
                 cwd=proj_dir, check=True, stdout=log_file, stderr=log_file,
             )
@@ -244,7 +259,7 @@ def run_pipeline(proj_dir):
             prompt = ("Continue where you left off. The previous run was interrupted by a network error. "
                       f"Check what has already been done and only complete the remaining steps. {fm_reminder}")
         try:
-            subprocess.run(["opencode", "run", "--model", f"openrouter/{LLM_MODEL}", "--file", "fm_agent/workflow_setup_extract.md", "--", prompt], cwd=proj_dir, check=True, stdout=log_file, stderr=log_file)
+            subprocess.run(["opencode", "run", "--model", OPENCODE_MODEL, "--file", "fm_agent/workflow_setup_extract.md", "--", prompt], cwd=proj_dir, check=True, stdout=log_file, stderr=log_file)
         except subprocess.CalledProcessError as e:
             logging.warning(f"Stage 2 attempt {attempt}: opencode exited with code {e.returncode}")
 
@@ -282,7 +297,7 @@ def run_pipeline(proj_dir):
 
     # Run function extraction using extract.py
     print("[Pipeline] Extracting functions from source files...")
-    run_extraction(proj_dir, work_dir=work_dir, force=True, verbose=True)
+    run_extraction(proj_dir, work_dir=work_dir, force=False, verbose=True)
 
     # Copy system_prompt.md to spec_prompts/system_prompt.md
     spec_prompts_dir = os.path.join(work_dir, "spec_prompts")
@@ -407,7 +422,7 @@ def run_pipeline(proj_dir):
                             f"Read fm_agent/spec_prompts/system_prompt.md for the format rules. {fm_reminder}"
                         )
                     proc = subprocess.Popen(
-                        ["opencode", "run", "--model", f"openrouter/{LLM_MODEL}",
+                        ["opencode", "run", "--model", OPENCODE_MODEL,
                          "--file", "fm_agent/workflow_spec_step4_batch.md",
                          "--", prompt],
                         cwd=proj_dir, stdout=log_file, stderr=log_file,
